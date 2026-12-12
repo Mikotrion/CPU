@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142e2b">
+  <meta name="description" content="Bezpieczne logowanie kodem QR zatwierdzanym na telefonie.">
+  <title>Behavio — logowanie kodem QR</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Behavio — strona główna">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M10 12V9h4m4 0h4v4m0 5v4h-4m-4 0h-4v-4m3-5h6v6h-6z" fill="none" stroke="#b9edbd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>behavio<span class="brand-dot">.</span></span>
+    </a>
+    <span class="topbar-label">Logowanie zatwierdzane na telefonie</span>
+    <span class="project-chip"><span class="status-dot"></span> Projekt edukacyjny</span>
+  </header>
+
+  <main>
+    <section id="loading-view" class="loading-view" aria-live="polite"><span class="spinner"></span> Sprawdzamy sesję…</section>
+    <section id="login-view" class="login-layout" hidden>
+      <div class="intro-panel">
+        <div class="eyebrow"><span class="mini-line"></span> TWOJE KONTO. TWOJE POTWIERDZENIE.</div>
+        <h1>Z telefonu<br>prosto <em>do konta.</em></h1>
+        <p class="intro-description">Zaloguj się na telefonie, zeskanuj kod z komputera i zatwierdź dostęp. Twoje dane pojawią się w tej przeglądarce.</p>
+        <div class="connection-art" aria-hidden="true">
+          <svg viewBox="0 0 460 180" fill="none">
+            <rect x="16" y="39" width="218" height="130" rx="10" stroke="#759883" stroke-width="1.5"/>
+            <rect x="28" y="51" width="194" height="101" rx="4" fill="#254a3c"/>
+            <path d="M96 169v10m58-10v10m-73 0h88" stroke="#759883" stroke-width="1.5"/>
+            <path d="M103 78h16v16h-16zm25 0h16v16h-16zm-25 25h16v16h-16zm25 0h6v6h-6zm10 10h6v6h-6z" stroke="#c5ecb2" stroke-width="2"/>
+            <path d="M249 101h79" stroke="#719d76" stroke-width="1.5" stroke-dasharray="4 7"/>
+            <circle cx="286" cy="101" r="16" fill="#c5ecb2"/><path d="m279 101 5 5 9-10" stroke="#24492e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="343" y="18" width="87" height="151" rx="14" stroke="#9bbb96" stroke-width="1.5"/>
+            <rect x="350" y="27" width="73" height="130" rx="9" fill="#254a3c"/>
+            <path d="M375 28h24" stroke="#9bbb96" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="386" cy="84" r="19" stroke="#8eaf89"/><path d="m378 84 6 6 11-13" stroke="#c5ecb2" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="364" y="119" width="45" height="9" rx="4.5" fill="#75966d"/>
+          </svg>
+          <div class="art-axis"><span>Komputer</span><span>Jednorazowy kod</span><span>Telefon</span></div>
+        </div>
+        <div class="intro-bottom"><span class="outline-icon">✓</span><p>Jeden kod, jedno logowanie.<br><strong>Zatwierdzasz dostęp dla konkretnej przeglądarki.</strong></p></div>
+      </div>
+      <div class="login-side">
+        <div class="login-heading"><span class="eyebrow muted">01 / BEZPIECZNY DOSTĘP</span><h2>Potwierdź logowanie<br>na swoim telefonie.</h2><p>Najpierw zaloguj się loginem i hasłem na stronie mobilnej, a następnie zeskanuj kod.</p></div>
+        <div class="qr-card">
+          <div class="qr-card-top"><span class="small-heading">Twój jednorazowy kod</span><span id="qr-timer" class="timer">—:—</span></div>
+          <div id="qr-display" class="qr-display" aria-label="Kod QR do zalogowania"><span class="spinner"></span></div>
+          <div class="compare-row"><span>Kod do porównania</span><strong id="comparison-code">— — —</strong></div>
+          <p id="qr-message" class="qr-message" role="status" aria-live="polite">Przygotowujemy kod…</p>
+          <button id="refresh-qr" class="button button-secondary wide" type="button">Wygeneruj nowy kod <span aria-hidden="true">↻</span></button>
+        </div>
+        <ol class="login-steps">
+          <li><span>1</span><div>Otwórz <a href="/mobile/" id="mobile-link">stronę mobilną</a> na telefonie i zaloguj się <strong>loginem i hasłem</strong>.</div></li>
+          <li><span>2</span><div>Wybierz skanowanie i zeskanuj kod z ekranu komputera.</div></li>
+          <li><span>3</span><div>Porównaj cyfry na obu ekranach i wybierz <strong>„Zatwierdź”</strong>.</div></li>
+        </ol>
+        <details class="connection-help"><summary>Jak połączyć telefon z komputerem?</summary><p>Oba urządzenia powinny być w tej samej sieci Wi-Fi. Otwórz tę stronę na komputerze przez jego adres w sieci (podany po uruchomieniu serwera), a następnie ten sam adres z końcówką <strong>/mobile/</strong> na telefonie. Jeśli konto jeszcze nie istnieje, utwórz je na stronie mobilnej przed logowaniem.</p></details>
+        <div class="login-footnote"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 3.5 5v5c0 4 6.5 7 6.5 7s6.5-3 6.5-7V5L10 2Z"/><path d="m7 9 2 2 4-4"/></svg> Kod działa tylko raz i tylko dla tej przeglądarki.</div>
+      </div>
+    </section>
+
+    <section id="dashboard-view" class="dashboard" hidden>
+      <div class="dashboard-heading"><div><span class="eyebrow muted">TWOJE KONTO</span><h1>Witaj, <span id="user-name">użytkowniku</span><span class="welcome-dot">.</span></h1><p>Logowanie zostało zatwierdzone. Poniżej znajdziesz dane swojego konta.</p></div><button id="logout" class="button button-secondary" type="button">Wyloguj się <span aria-hidden="true">↗</span></button></div>
+      <div class="session-banner"><span class="session-check">✓</span><div><strong>Sesja została potwierdzona telefonem</strong><span id="session-label"></span></div><span class="session-badge">QR wykorzystany</span></div>
+      <div class="account-grid">
+        <section class="profile-card" aria-labelledby="profile-heading">
+          <div class="profile-card-top"><span id="profile-avatar" class="profile-avatar" aria-hidden="true">U</span><div><span class="eyebrow muted">DANE UŻYTKOWNIKA</span><h2 id="profile-heading">Twój profil</h2></div><span class="profile-badge">Zalogowano</span></div>
+          <dl class="profile-details"><div><dt>Imię i nazwisko</dt><dd id="profile-name"></dd></div><div><dt>Login</dt><dd id="profile-login"></dd></div><div><dt>Adres e-mail</dt><dd id="profile-email"></dd></div><div><dt>Sesja ważna do</dt><dd id="profile-expiry"></dd></div></dl>
+        </section>
+        <aside class="access-note"><span class="access-symbol" aria-hidden="true">✓</span><span class="eyebrow">SPOSÓB LOGOWANIA</span><h2>Potwierdzenie<br>z Twojego telefonu.</h2><p>Konto uwierzytelnione loginem i hasłem na telefonie zatwierdziło kod QR tej przeglądarki.</p><div class="one-time-note"><strong>Jednorazowy dostęp</strong><p>Ten kod został już wykorzystany. Nie można zalogować się nim ponownie, również na innym urządzeniu.</p></div></aside>
+      </div>
+    </section>
+    <div id="global-error" class="global-error" role="alert" hidden></div>
+  </main>
+  <footer class="footer"><span>behavio. <span class="footer-light">/ logowanie kodem QR</span></span><span>Potwierdź na telefonie · Kontynuuj na komputerze</span></footer>
+</body>
+</html>
