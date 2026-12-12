@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111a25">
+  <meta name="referrer" content="no-referrer">
+  <title>Behavio · Telefon</title>
+  <link rel="stylesheet" href="/mobile/mobile.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="brand-row">
+      <a class="brand" href="/mobile/" aria-label="Behavio — strona główna telefonu"><span class="brand-mark" aria-hidden="true">b.</span><span>behavio.<span class="brand-sub">POTWIERDZANIE TOŻSAMOŚCI</span></span></a>
+      <span class="phone-tag">TELEFON</span>
+    </header>
+
+    <div class="intro">
+      <span class="eyebrow">TWOJE KONTO, TWOJA DECYZJA</span>
+      <h1>Potwierdź,<br>że to Ty<span class="mint">.</span></h1>
+      <p>Najpierw zaloguj się na telefonie loginem i hasłem. Następnie zeskanuj kod z komputera i zatwierdź logowanie.</p>
+    </div>
+
+    <div id="feedback" class="feedback" role="status" aria-live="polite" hidden></div>
+    <div id="loading" class="loading">Sprawdzanie konta…</div>
+
+    <section id="auth-card" class="card" hidden aria-labelledby="auth-title">
+      <div class="section-heading"><span class="step">01</span><div><h2 id="auth-title">Zaloguj się na telefonie</h2><p>To konto zatwierdzi logowanie na komputerze.</p></div></div>
+      <div class="tabs" role="group" aria-label="Wybierz sposób dostępu do konta">
+        <button id="login-tab" class="tab active" type="button" aria-pressed="true">Logowanie</button>
+        <button id="register-tab" class="tab" type="button" aria-pressed="false">Nowe konto</button>
+      </div>
+      <form id="auth-form">
+        <div id="name-field" class="field" hidden><label for="name">Jak się nazywasz?</label><input id="name" name="name" autocomplete="name" minlength="2" maxlength="80" placeholder="Imię i nazwisko"></div>
+        <div class="field"><label for="login">Login</label><input id="login" name="login" type="text" autocomplete="username" minlength="1" maxlength="254" required placeholder="Twój login" autocapitalize="none" spellcheck="false"><span id="login-hint" class="field-hint" hidden>Od 3 do 32 znaków: litery bez polskich znaków, cyfry, kropka, podkreślenie lub myślnik.</span></div>
+        <div id="email-field" class="field" hidden><label for="email">Adres e-mail</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="ty@przyklad.pl" autocapitalize="none" spellcheck="false"></div>
+        <div class="field"><label for="password">Hasło</label><input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required placeholder="Wpisz hasło"><span id="password-hint" class="field-hint" hidden>Minimum 12 znaków. Nie używaj hasła z innego serwisu.</span></div>
+        <button id="auth-submit" class="button primary full" type="submit">Zaloguj się <span aria-hidden="true">↗</span></button>
+      </form>
+      <p class="small-note">Skaner jest dostępny po zalogowaniu. Każde logowanie na komputerze wymaga Twojego potwierdzenia.</p>
+    </section>
+
+    <section id="account-card" class="account" hidden aria-label="Zalogowane konto">
+      <div class="avatar" id="avatar" aria-hidden="true">U</div><div class="account-copy"><strong id="account-name"></strong><span id="account-login"></span></div><button id="logout" class="text-button" type="button">Wyloguj</button>
+    </section>
+
+    <section id="scanner-card" class="card" hidden aria-labelledby="scanner-title">
+      <div class="section-heading"><span class="step">02</span><div><h2 id="scanner-title">Zeskanuj kod QR</h2><p>Otwórz stronę Behavio na komputerze.</p></div></div>
+      <div id="scan-placeholder" class="scan-placeholder" aria-hidden="true"><span class="scan-corner tl"></span><span class="scan-corner tr"></span><span class="scan-corner bl"></span><span class="scan-corner br"></span><svg width="64" height="64" viewBox="0 0 64 64" fill="none"><path d="M11 11h16v16H11zM37 11h16v16H37zM11 37h16v16H11z" stroke="currentColor" stroke-width="3"/><path d="M37 37h7v7h9v9H37V37Z" stroke="currentColor" stroke-width="3"/><path d="M16 16h6v6h-6zM42 16h6v6h-6zM16 42h6v6h-6z" fill="currentColor"/></svg></div>
+      <div id="camera-wrap" class="camera-wrap" hidden><video id="camera" autoplay muted playsinline aria-label="Podgląd aparatu do skanowania QR"></video><div class="camera-target" aria-hidden="true"></div><button id="stop-camera" class="camera-close" type="button">Zamknij aparat</button></div>
+      <p id="camera-hint" class="small-note"></p>
+      <button id="start-camera" class="button primary full" type="button">Otwórz aparat <span aria-hidden="true">↗</span></button>
+      <button id="choose-photo" class="button secondary full" type="button">Odczytaj kod ze zdjęcia</button>
+      <input id="qr-photo" type="file" accept="image/*" capture="environment" hidden>
+      <details class="manual"><summary>Masz link zamiast kodu?</summary><form id="manual-form"><label for="qr-link">Wklej pełny link z kodu QR</label><textarea id="qr-link" rows="3" placeholder="https://adres-serwera/mobile/#token=…" spellcheck="false" autocapitalize="none" required></textarea><button class="button secondary full" type="submit">Sprawdź link</button></form></details>
+    </section>
+
+    <section id="confirmation-card" class="card" hidden aria-labelledby="confirmation-title">
+      <span class="eyebrow">SPRAWDŹ PRZED ZATWIERDZENIEM</span>
+      <h2 id="confirmation-title" class="confirm-title">Czy to Twoje logowanie?</h2>
+      <p class="body-copy">Porównaj poniższy numer z numerem na komputerze. Zatwierdź tylko własne logowanie.</p>
+      <div class="comparison"><span>KOD PORÓWNAWCZY</span><strong id="comparison-code"></strong><span id="expires-label"></span></div>
+      <dl class="details"><div><dt>Przeglądarka</dt><dd id="browser-name"></dd></div><div><dt>Serwer</dt><dd id="server-name"></dd></div><div><dt>Konto</dt><dd id="confirmation-account"></dd></div></dl>
+      <button id="approve" class="button primary full" type="button">Tak, zatwierdzam logowanie <span aria-hidden="true">✓</span></button>
+      <button id="deny" class="button secondary full" type="button">Odrzuć logowanie</button>
+      <button id="cancel-confirmation" class="text-button cancel" type="button">Wróć do skanera</button>
+    </section>
+
+    <section id="result-card" class="card result" hidden aria-labelledby="result-title"><span id="result-icon" class="result-icon" aria-hidden="true">✓</span><span class="eyebrow">DECYZJA ZAPISANA</span><h2 id="result-title"></h2><p id="result-message"></p><button id="scan-another" class="button secondary full" type="button">Zeskanuj kolejny kod</button></section>
+
+    <footer><span class="status-dot" aria-hidden="true"></span> Jeden kod. Jedno logowanie.<br><span class="footer-caption">Serwer: <span id="footer-origin"></span></span></footer>
+  </main>
+  <canvas id="decode-canvas" hidden></canvas>
+  <script src="/vendor/jsQR.js"></script>
+  <script type="module" src="/mobile/mobile.js"></script>
+</body>
+</html>
