@@ -50,8 +50,9 @@
       <div id="camera-wrap" class="camera-wrap" hidden><video id="camera" autoplay muted playsinline aria-label="Podgląd aparatu do skanowania QR"></video><div class="camera-target" aria-hidden="true"></div><button id="stop-camera" class="camera-close" type="button">Zamknij aparat</button></div>
       <p id="camera-hint" class="small-note"></p>
       <button id="start-camera" class="button primary full" type="button">Otwórz aparat <span aria-hidden="true">↗</span></button>
-      <button id="choose-photo" class="button secondary full" type="button">Odczytaj kod ze zdjęcia</button>
+      <button id="choose-photo" class="button secondary full" type="button">Wybierz zdjęcie QR</button>
       <input id="qr-photo" type="file" accept="image/*" capture="environment" hidden>
+      <input id="qr-file" type="file" accept="image/*" hidden>
       <details class="manual"><summary>Masz link zamiast kodu?</summary><form id="manual-form"><label for="qr-link">Wklej pełny link z kodu QR</label><textarea id="qr-link" rows="3" placeholder="https://adres-serwera/mobile/#token=…" spellcheck="false" autocapitalize="none" required></textarea><button class="button secondary full" type="submit">Sprawdź link</button></form></details>
     </section>
 
