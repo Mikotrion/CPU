@@ -7,7 +7,7 @@ Prototyp logowania na komputerze zatwierdzanego przez stronę na telefonie. Proj
 1. Na telefonie otwórz `/mobile/`. Załóż konto (imię, login, e-mail i hasło) lub zaloguj się loginem i hasłem.
 2. Skaner jest dostępny dopiero po zalogowaniu. Konto telefonu może pozostać zalogowane między wizytami; przycisk Wyloguj kończy tę sesję.
 3. Na komputerze otwórz stronę główną. Pojawi się jednorazowy QR ważny 2 minuty i kod porównawczy.
-4. Na telefonie zeskanuj QR, odczytaj jego zdjęcie albo otwórz link z systemowego aparatu. Bezpośredni link QR również wymaga zalogowania na telefonie.
+4. Na telefonie wybierz „Zrób zdjęcie kodu QR” i sfotografuj kod z komputera. Możesz również wybrać istniejące zdjęcie albo otworzyć link z systemowego aparatu. Przez HTTPS dostępny jest także podgląd aparatu na żywo. Bezpośredni link QR również wymaga zalogowania na telefonie.
 5. Porównaj sześciocyfrowy kod na obu ekranach. Zatwierdź tylko własną próbę logowania.
 6. Na komputerze kod QR zostanie zastąpiony danymi konta: imieniem, loginem, e-mailem oraz informacją o sesji. Sam skan nie loguje komputera — potrzebne jest zatwierdzenie.
 
@@ -30,9 +30,15 @@ Jeżeli adres jest błędny, skopiuj `.env.example` do `.env` i ustaw `PUBLIC_OR
 
 `npm.cmd start` bez konfiguracji używa `http://localhost:3000` i służy do testu na samym komputerze. `Ctrl+C` zatrzymuje serwer.
 
-## Aparat i HTTPS
+## HTTP i aparat telefonu
 
-Podgląd aparatu na żywo wymaga zaufanego HTTPS. W lokalnym HTTP można użyć przycisku odczytu zdjęcia QR; telefon może zaoferować zrobienie zdjęcia aparatem. Zdjęcie jest dekodowane lokalnie i nie trafia na serwer.
+Logowanie, odczyt QR ze zdjęcia, porównanie kodów i profil użytkownika działają przez zwykły HTTP w sieci lokalnej. Nie trzeba instalować certyfikatu ani zmieniać ustawień przeglądarki.
+
+Po zalogowaniu na telefonie przycisk „Zrób zdjęcie kodu QR” otwiera robienie zdjęcia przez systemowy aparat lub wybór pliku, zależnie od telefonu i przeglądarki. Osobny przycisk „Wybierz zdjęcie QR” pozwala wybrać istniejący obraz z galerii. W obu przypadkach zdjęcie jest dekodowane lokalnie i nie trafia na serwer; zatwierdzenie wymaga porównania kodu i naciśnięcia przycisku potwierdzenia.
+
+Przeglądarki blokują podgląd aparatu na żywo (`getUserMedia`) na zwykłym adresie HTTP w sieci lokalnej. Dlatego przez HTTP aplikacja używa zdjęcia, a przez zaufany HTTPS może używać skanera na żywo. Jeżeli podgląd jest niedostępny, nadal można zrobić lub wybrać zdjęcie.
+
+## Opcjonalny skaner na żywo przez HTTPS
 
 Dla skanera na żywo przygotuj certyfikat obejmujący adres komputera, np. przez [mkcert](https://github.com/FiloSottile/mkcert), i skonfiguruj zaufanie również na telefonie. W `.env` ustaw:
 
@@ -68,6 +74,6 @@ npm.cmd test
 
 Testy obejmują logowanie loginem i hasłem, migrację starszych kont, obowiązek uwierzytelnienia telefonu, przypisanie sesji do oryginalnej przeglądarki, jednorazowość, równoległe próby, wygasanie, restart i wylogowanie oraz walidację linków QR.
 
-Przepływ przeglądarkowy sprawdza odczyt rzeczywistego QR ze zdjęcia, kod porównawczy, zatwierdzenie, dane użytkownika na komputerze i odrzucenie ponownego użycia. Podgląd aparatu i zaufanie HTTPS wymagają osobnego sprawdzenia na fizycznym telefonie.
+Przepływ przeglądarkowy sprawdza zwykły HTTP w sieci lokalnej bez bezpiecznego kontekstu: aktywny przycisk zdjęcia QR, wybór pliku bez wywoływania `getUserMedia`, odczyt rzeczywistego kodu, porównanie, zatwierdzenie, dane konta i odrzucenie ponownego użycia. Zachowanie systemowego aparatu wymaga osobnego sprawdzenia na fizycznym telefonie.
 
 Pliki: `server/` — serwer i SQLite, `public/` — komputer, `public/mobile/` — telefon, `scripts/` — uruchamianie, `tests/` — testy. Biblioteki: qrcode i jsqr.
