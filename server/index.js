@@ -21,7 +21,7 @@ const store = new Store(database);
 const { server } = createApp({ store, origin, tls });
 server.listen(port, '0.0.0.0', () => {
   console.log(`CPU · Behavio\nKomputer: ${origin}\nTelefon:  ${origin}/mobile/\nZatrzymanie: Ctrl+C`);
-  if (origin.startsWith('http:')) console.log('HTTP: na telefonie użyj zdjęcia QR. Podgląd aparatu na żywo wymaga zaufanego HTTPS.');
+  if (origin.startsWith('http:')) console.log('HTTP: po zalogowaniu na telefonie wybierz „Zrób zdjęcie kodu QR”. Certyfikat nie jest potrzebny.');
 });
 server.on('error', error => { console.error(`Nie można uruchomić serwera: ${error.code}`); process.exitCode = 1; store.close(); });
 for (const signal of ['SIGINT','SIGTERM']) process.on(signal, () => {
