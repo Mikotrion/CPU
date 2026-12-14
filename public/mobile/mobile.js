@@ -1,7 +1,7 @@
 import { parseLoginLink, formatRemaining } from './protocol.mjs';
 
 const $ = (id) => document.getElementById(id);
-const state = { user: null, pendingToken: null, challenge: null, result: null, mode: 'login', busy: false, stream: null, cameraGeneration: 0, frame: 0 };
+const state = { user: null, pendingToken: null, challenge: null, result: null, mode: 'login', busy: false, stream: null, cameraGeneration: 0, frame: 0, cameraFallback: false };
 const canvas = $('decode-canvas');
 const context = canvas.getContext('2d', { willReadFrequently: true });
 const origin = location.origin;
@@ -12,6 +12,10 @@ function feedback(message = '', error = false) {
   $('feedback').textContent = message;
   $('feedback').classList.toggle('error', error);
   $('feedback').hidden = !message;
+}
+
+function canUseLiveCamera() {
+  return window.isSecureContext && typeof navigator.mediaDevices?.getUserMedia === 'function' && !state.cameraFallback;
 }
 
 function render() {
@@ -34,10 +38,12 @@ function render() {
     $('browser-name').textContent = state.challenge.browser || 'Przeglądarka na komputerze';
     updateExpiry();
   }
-  $('camera-hint').textContent = window.isSecureContext
+  const liveCamera = canUseLiveCamera();
+  $('camera-hint').textContent = liveCamera
     ? 'Aparat uruchomi się dopiero po naciśnięciu przycisku. Zdjęcia nie są wysyłane na serwer.'
-    : 'Aparat na żywo wymaga adresu HTTPS. Możesz odczytać kod ze zdjęcia lub wkleić link z QR.';
-  $('start-camera').disabled = state.busy || !window.isSecureContext || !navigator.mediaDevices?.getUserMedia;
+    : 'Zrób zdjęcie całego kodu QR aparatem telefonu. Odczytamy je tutaj — zdjęcie nie jest wysyłane na serwer.';
+  $('start-camera').textContent = liveCamera ? 'Otwórz aparat ↗' : 'Zrób zdjęcie kodu QR ↗';
+  $('start-camera').disabled = state.busy || !state.user;
 }
 
 function updateExpiry() {
@@ -197,17 +203,30 @@ function decodeSource(source, width, height, maximum = 1100) {
   return window.jsQR(pixels.data, pixels.width, pixels.height, { inversionAttempts: 'dontInvert' });
 }
 
-$('start-camera').addEventListener('click', () => run(async () => {
+$('start-camera').addEventListener('click', () => {
+  if (state.busy) return;
+  if (!state.user) return feedback('Najpierw zaloguj się loginem i hasłem.', true);
+  if (!canUseLiveCamera()) {
+    feedback();
+    stopCamera();
+    // Keep this click in the original user gesture so mobile browsers can open the camera picker.
+    $('qr-photo').click();
+    return;
+  }
+  run(startLiveCamera);
+});
+
+async function startLiveCamera() {
   feedback();
   stopCamera();
   if (!state.user) throw new Error('Najpierw zaloguj się loginem i hasłem.');
-  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error('Aparat na żywo wymaga HTTPS. Użyj zdjęcia kodu QR lub wklej link.');
   const generation = state.cameraGeneration;
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false }); }
   catch (error) {
-    if (error.name === 'NotAllowedError') throw new Error('Brak zgody na użycie aparatu. Włącz ją w ustawieniach przeglądarki albo odczytaj kod ze zdjęcia.');
-    throw new Error('Nie można uruchomić aparatu. Spróbuj odczytać kod ze zdjęcia.');
+    state.cameraFallback = true;
+    if (error.name === 'NotAllowedError') throw new Error('Brak zgody na podgląd aparatu. Kliknij „Zrób zdjęcie kodu QR” lub wybierz zdjęcie z galerii.');
+    throw new Error('Podgląd aparatu jest niedostępny. Kliknij „Zrób zdjęcie kodu QR” lub wybierz zdjęcie z galerii.');
   }
   if (generation !== state.cameraGeneration || document.hidden || !state.user) {
     for (const track of stream.getTracks()) track.stop();
@@ -220,7 +239,7 @@ $('start-camera').addEventListener('click', () => run(async () => {
   $('scan-placeholder').hidden = true;
   document.body.classList.add('camera-active');
   try { await video.play(); }
-  catch { stopCamera(); throw new Error('Nie udało się pokazać podglądu aparatu. Użyj zdjęcia kodu QR.'); }
+  catch { stopCamera(); state.cameraFallback = true; throw new Error('Nie udało się pokazać podglądu. Kliknij „Zrób zdjęcie kodu QR” lub wybierz zdjęcie z galerii.'); }
   let lastRead = 0;
   const readFrame = (time) => {
     if (!state.stream || generation !== state.cameraGeneration) return;
@@ -238,24 +257,25 @@ $('start-camera').addEventListener('click', () => run(async () => {
     state.frame = requestAnimationFrame(readFrame);
   };
   state.frame = requestAnimationFrame(readFrame);
-}));
+}
 $('stop-camera').addEventListener('click', stopCamera);
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); });
 window.addEventListener('pagehide', stopCamera);
 
 $('choose-photo').addEventListener('click', () => {
+  if (state.busy) return;
   if (!state.user) return feedback('Najpierw zaloguj się loginem i hasłem.', true);
   stopCamera();
-  $('qr-photo').click();
+  $('qr-file').click();
 });
-$('qr-photo').addEventListener('change', (event) => {
+function handleQrImageSelection(event) {
   const file = event.target.files?.[0];
   event.target.value = '';
   if (!file) return;
   run(async () => {
     feedback();
     if (!state.user) throw new Error('Najpierw zaloguj się loginem i hasłem.');
-    if (!file.type.startsWith('image/') || file.size > 20 * 1024 * 1024) throw new Error('Wybierz zdjęcie kodu QR mniejsze niż 20 MB.');
+    if ((file.type && !file.type.startsWith('image/')) || !file.size || file.size > 20 * 1024 * 1024) throw new Error('Wybierz zdjęcie kodu QR mniejsze niż 20 MB.');
     const imageUrl = URL.createObjectURL(file);
     try {
       const image = new Image();
@@ -265,7 +285,9 @@ $('qr-photo').addEventListener('change', (event) => {
       await receiveLink(result.data);
     } finally { URL.revokeObjectURL(imageUrl); }
   });
-});
+}
+$('qr-photo').addEventListener('change', handleQrImageSelection);
+$('qr-file').addEventListener('change', handleQrImageSelection);
 
 $('manual-form').addEventListener('submit', (event) => {
   event.preventDefault();
