@@ -9,10 +9,10 @@ import { createHash, scryptSync } from 'node:crypto';
 import { createApp } from '../server/app.js';
 import { Store } from '../server/store.js';
 
-const origin = 'http://localhost:3000';
+const defaultOrigin = 'http://localhost:3000';
 const password = 'testowe-haslo-123456';
 
-async function harness(t, { filename, clock } = {}) {
+async function harness(t, { filename, clock, origin = defaultOrigin } = {}) {
   const store = new Store(filename, clock);
   let attempt;
   const createAttempt = store.createAttempt.bind(store);
@@ -36,7 +36,7 @@ async function harness(t, { filename, clock } = {}) {
     async function request(method, path, data, extraHeaders = {}) {
       const payload = data === undefined ? undefined : JSON.stringify(data);
       const headers = {
-        host: 'localhost:3000',
+        host: new URL(origin).host,
         origin,
         'content-type': 'application/json',
         cookie: Object.entries(cookies).map(([name, value]) => `${name}=${value}`).join('; '),
@@ -131,6 +131,63 @@ test('QR logs in only the initiating browser; its public token cannot redeem the
   assert.match(cookie, /SameSite=Strict/);
   assert.equal(consumed.headers['cache-control'], 'no-store');
 });
+
+for (const configuredOrigin of ['http://192.168.1.10:3000', 'https://localhost:3000']) {
+  const secure = configuredOrigin.startsWith('https:');
+  test(`${secure ? 'HTTPS' : 'HTTP'} origin preserves cookie policy throughout login, QR redemption and logout`, async t => {
+    // Transport remains local HTTP: this test exercises configured-origin cookie policy, not TLS.
+    const h = await harness(t, { origin: configuredOrigin });
+    const phone = h.client();
+    function checkCookie(response, name, { path = '/', deleted = false } = {}) {
+      const value = response.headers['set-cookie']?.find(cookie => cookie.startsWith(`${name}=`));
+      assert.ok(value, `${name} must be set`);
+      const attributes = value.split(';').map(part => part.trim());
+      assert.ok(attributes.includes('HttpOnly'));
+      assert.ok(attributes.includes('SameSite=Strict'));
+      assert.ok(attributes.includes(`Path=${path}`));
+      assert.equal(attributes.includes('Secure'), secure);
+      assert.equal(attributes.includes('Max-Age=0'), deleted);
+      if (deleted) assert.equal(attributes[0], `${name}=`);
+    }
+    const registered = await phone.post('/api/mobile/register', {
+      name: 'Konto HTTP', login: 'http-user', email: 'http-user@example.test', password
+    });
+    assert.equal(registered.status, 200);
+    checkCookie(registered, 'bg_mobile');
+    const mobileLogout = await phone.post('/api/mobile/logout');
+    assert.equal(mobileLogout.status, 200);
+    checkCookie(mobileLogout, 'bg_mobile', { deleted: true });
+    const login = await phone.post('/api/mobile/login', { login: 'http-user', password });
+    assert.equal(login.status, 200);
+    checkCookie(login, 'bg_mobile');
+
+    const browser = h.client();
+    const generated = await browser.post('/api/qr');
+    assert.equal(generated.status, 200);
+    checkCookie(generated, 'bg_pending', { path: '/api/qr' });
+    const attempt = h.attempt;
+    const inspected = await phone.post('/api/mobile/inspect', { token: attempt.token });
+    assert.equal(inspected.status, 200);
+    assert.equal(inspected.body.code, generated.body.code);
+    assert.equal((await phone.post('/api/mobile/approve', { token: attempt.token })).status, 200);
+    const redeemed = await browser.post('/api/qr/consume');
+    assert.equal(redeemed.status, 200);
+    assert.deepEqual(redeemed.body.user, registered.body.user);
+    checkCookie(redeemed, 'bg_session');
+    checkCookie(redeemed, 'bg_pending', { path: '/api/qr', deleted: true });
+    assert.deepEqual((await browser.get('/api/session')).body.user, registered.body.user);
+
+    const otherOrigin = configuredOrigin.replace(/^https?:/, secure ? 'http:' : 'https:');
+    assert.equal((await browser.post('/api/logout', {}, { origin: otherOrigin })).status, 403);
+    assert.equal((await phone.post('/api/mobile/approve', { token: attempt.token })).status, 409);
+    assert.equal((await h.client({ bg_pending: attempt.browserToken }).post('/api/qr/consume')).status, 409);
+    const logout = await browser.post('/api/logout');
+    assert.equal(logout.status, 200);
+    checkCookie(logout, 'bg_session', { deleted: true });
+    assert.equal((await browser.get('/api/session')).body.user, null);
+    assert.equal((await h.client({ bg_pending: attempt.browserToken }).post('/api/qr/consume')).status, 409);
+  });
+}
 
 test('parallel approvals and redemptions produce exactly one authenticated browser session', async t => {
   const h = await harness(t);
